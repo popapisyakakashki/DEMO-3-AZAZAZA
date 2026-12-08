@@ -1,0 +1,1699 @@
+                  <!DOCTYPE html>
+                        <html lang="en">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <style>
+                body {
+                  background-color: white; /* Ensure the iframe has a white background */
+                }
+
+                
+              </style>
+                        </head>
+                        <body>
+                            <!-- public/index.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Node.js Streams Lab — Range &amp; ZIP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/index.css" />
+<style>
+  :root{
+    --bg:#0b1020; --bg-soft:#121a30; --card:#141d33; --border:#24314f;
+    --text:#e6ecff; --muted:#93a1c4; --accent:#5eead4; --accent-2:#818cf8;
+    --warn:#fbbf24; --err:#fb7185; --ok:#4ade80; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(900px 520px at 10% -12%, rgba(129,140,248,.24), transparent 60%),
+      radial-gradient(760px 480px at 100% 0%, rgba(94,234,212,.15), transparent 55%),
+      var(--bg);
+    padding:32px 20px 64px;
+  }
+  .wrap{max-width:1200px;margin:0 auto}
+  header.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:26px}
+  h1{margin:0;font-size:clamp(24px,4vw,36px);letter-spacing:-.02em;
+     background:linear-gradient(90deg,#fff,var(--accent) 55%,var(--accent-2));
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+  .subtitle{margin:8px 0 0;color:var(--muted);font-size:14px;max-width:680px;line-height:1.65}
+  .subtitle code{font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:12.5px}
+  .pill{font-family:'JetBrains Mono',monospace;font-size:12px;padding:6px 12px;border-radius:999px;
+        border:1px solid var(--border);background:var(--bg-soft);color:var(--muted);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:1.4fr .9fr;gap:20px;align-items:start}
+  @media(max-width:960px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0)),var(--card);
+        border:1px solid var(--border);border-radius:var(--radius);padding:20px;
+        box-shadow:0 20px 44px -30px rgba(0,0,0,.95)}
+  .card+.card{margin-top:20px}
+  .card h2{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:10px}
+  .card h2 .num{font-family:'JetBrains Mono',monospace;font-size:11px;color:#08101f;font-weight:700;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));width:22px;height:22px;border-radius:6px;
+    display:grid;place-items:center}
+  .hint{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.65}
+  .hint code{font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:12px}
+  video,audio{width:100%;border-radius:10px;background:#05070f;border:1px solid var(--border);display:block}
+  audio{height:46px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  button{font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:9px 14px;border-radius:9px;
+    border:1px solid var(--border);background:var(--bg-soft);color:var(--text);
+    transition:transform .12s ease,border-color .12s ease,background .12s ease}
+  button:hover{border-color:var(--accent);transform:translateY(-1px)}
+  button:active{transform:translateY(0)}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#08101f;border-color:transparent}
+  button.chip{padding:7px 11px;font-size:12px;font-weight:500}
+  button.chip.active{border-color:var(--accent);color:var(--accent);background:rgba(94,234,212,.09)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .filelist{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding-right:4px}
+  .fileitem{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);
+    border-radius:10px;background:var(--bg-soft);cursor:pointer;transition:border-color .12s ease}
+  .fileitem:hover{border-color:var(--accent-2)}
+  .fileitem input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+  .fileitem .name{font-size:13px;font-weight:500;word-break:break-all}
+  .fileitem .size{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap}
+  .empty{color:var(--muted);font-size:13px;padding:14px;text-align:center;border:1px dashed var(--border);border-radius:10px}
+  #log{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;background:#070b16;
+    border:1px solid var(--border);border-radius:10px;padding:12px;height:340px;overflow:auto;
+    white-space:pre-wrap;word-break:break-all}
+  .log-line{display:block}
+  .log-line .t{color:#56628a}
+  .log-info .m{color:var(--text)} .log-ok .m{color:var(--ok)} .log-warn .m{color:var(--warn)}
+  .log-err .m{color:var(--err)} .log-range .m{color:var(--accent)}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+  .stat{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg-soft)}
+  .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .stat .v{font-family:'JetBrains Mono',monospace;font-size:14px;margin-top:4px;color:var(--accent);word-break:break-all}
+  .bar{height:8px;border-radius:999px;background:#0a1020;border:1px solid var(--border);overflow:hidden;margin-top:12px}
+  .bar>span{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .15s linear}
+  .muted{color:var(--muted);font-size:12px}
+  code.inline{font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:12px;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1>Node.js Streams Lab</h1>
+      <p class="subtitle">
+        Часть 2 — стриминг медиа через <code>GET /api/stream/:filename</code> с поддержкой <code>Range</code>
+        (статусы 200 / 206 / 416 / 404 / 400). Часть 3 — потоковая сборка ZIP через <code>archiver</code>
+        с валидацией файлов до старта потока и виртуальным <code>manifest.txt</code>.
+      </p>
+    </div>
+    <span class="pill" id="serverPill">подключение…</span>
+  </header>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <h2><span class="num">2</span>Стриминг медиа (HTTP Range / 206)</h2>
+        <p class="hint">
+          Выберите файл, нажмите Play, затем перемотайте в середину: браузер отправит новый запрос с
+          <code>Range: bytes=…</code>, а сервер ответит <code>206 Partial Content</code> с заголовком
+          <code>Content-Range</code>. Откройте DevTools → Network для скриншота отчёта.
+        </p>
+
+        <div class="row" id="mediaList"></div>
+
+        <div style="margin-top:14px">
+          <video id="video" controls preload="metadata" style="display:none"></video>
+          <audio id="audio" controls preload="metadata" style="display:none"></audio>
+          <div class="empty" id="mediaEmpty">В папке <b>media/</b> нет файлов. Положите туда .mp4 или .mp3 и обновите страницу.</div>
+        </div>
+
+        <div class="toolbar">
+          <button id="btnSeekStart">В начало</button>
+          <button id="btnSeekMiddle">Перемотать в середину</button>
+          <button id="btnSeekEnd">Ближе к концу</button>
+          <button id="btnRangeTest">Range: bytes=0-1023</button>
+          <button id="btnMidRange">Range: bytes=5242880-</button>
+          <button id="btnFullTest">Без Range (200)</button>
+          <button id="btnBadRange">Некорректный Range (416)</button>
+          <button id="btnTraversal">Path Traversal (400)</button>
+          <button id="btnMissing">Нет файла (404)</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="k">Статус ответа</div><div class="v" id="stStatus">—</div></div>
+          <div class="stat"><div class="k">Content-Range</div><div class="v" id="stRange">—</div></div>
+          <div class="stat"><div class="k">Content-Length</div><div class="v" id="stLength">—</div></div>
+          <div class="stat"><div class="k">Accept-Ranges</div><div class="v" id="stAccept">—</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">3</span>Потоковая генерация ZIP (archiver)</h2>
+        <p class="hint">
+          <code>GET /api/files</code> отдаёт список, <code>GET /api/archive?files=a&amp;files=b</code> собирает архив
+          потоком прямо в ответ. Проверены сценарии: 1 файл, N файлов, пустой список (400), Path Traversal (400),
+          отсутствующий файл (404).
+        </p>
+
+        <div class="toolbar" style="margin-top:0;margin-bottom:12px">
+          <button class="chip" id="btnRefreshFiles">Обновить список</button>
+          <button class="chip" id="btnSelectAll">Выбрать все</button>
+          <button class="chip" id="btnSelectNone">Снять выбор</button>
+          <button class="chip" id="btnSelectFirst">Только первый файл</button>
+        </div>
+
+        <div class="filelist" id="fileList"></div>
+
+        <div class="toolbar">
+          <button class="primary" id="btnDownloadZip">Скачать bundle.zip</button>
+          <button id="btnStreamTest">Стрим-тест с прогрессом</button>
+          <button id="btnTestEmpty">Пустой список (400)</button>
+          <button id="btnTestTraversalZip">Path Traversal (400)</button>
+          <button id="btnTestMissingZip">Нет файла (404)</button>
+        </div>
+
+        <div class="bar"><span id="zipProgress"></span></div>
+        <p class="muted" style="margin-top:10px" id="zipUrl">URL архива появится после выбора файлов.</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2><span class="num">&gt;_</span>Журнал запросов</h2>
+      <p class="hint">Статусы, заголовки ответов и события плеера.</p>
+      <div id="log"></div>
+      <div class="toolbar">
+        <button class="chip" id="btnClearLog">Очистить</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var logEl = document.getElementById('log');
+  var videoEl = document.getElementById('video');
+  var audioEl = document.getElementById('audio');
+  var mediaListEl = document.getElementById('mediaList');
+  var mediaEmptyEl = document.getElementById('mediaEmpty');
+  var fileListEl = document.getElementById('fileList');
+  var zipUrlEl = document.getElementById('zipUrl');
+  var zipProgressEl = document.getElementById('zipProgress');
+  var pillEl = document.getElementById('serverPill');
+
+  var stStatus = document.getElementById('stStatus');
+  var stRange = document.getElementById('stRange');
+  var stLength = document.getElementById('stLength');
+  var stAccept = document.getElementById('stAccept');
+
+  var currentMedia = null;
+  var knownFiles = [];
+  var selectedFiles = new Set();
+
+  function pad(v) { return String(v).padStart(2, '0'); }
+
+  function log(message, type) {
+    var now = new Date();
+    var time = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    var lineEl = document.createElement('span');
+    lineEl.className = 'log-line log-' + (type || 'info');
+    lineEl.innerHTML = '<span class="t">[' + time + ']</span> <span class="m"></span>';
+    lineEl.querySelector('.m').textContent = message;
+    logEl.appendChild(lineEl);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' Б';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' КБ';
+    if (bytes < 1073741824) return (bytes / 1048576).toFixed(2) + ' МБ';
+    return (bytes / 1073741824).toFixed(2) + ' ГБ';
+  }
+
+  function statusKind(status) {
+    if (status === 200 || status === 206) return 'ok';
+    if (status >= 500) return 'err';
+    return 'warn';
+  }
+
+  function setStats(res) {
+    stStatus.textContent = res.status + ' ' + res.statusText;
+    stStatus.style.color = res.status === 206 || res.status === 200 ? 'var(--ok)' : 'var(--warn)';
+    stRange.textContent = res.headers.get('Content-Range') || '—';
+    stLength.textContent = res.headers.get('Content-Length') || '—';
+    stAccept.textContent = res.headers.get('Accept-Ranges') || '—';
+  }
+
+  function mediaUrl(name) { return '/api/stream/' + encodeURIComponent(name); }
+
+  function buildArchiveUrl(names) {
+    var params = new URLSearchParams();
+    names.forEach(function (n) { params.append('files', n); });
+    return '/api/archive?' + params.toString();
+  }
+
+  async function health() {
+    try {
+      var res = await fetch('/api/health');
+      var data = await res.json();
+      pillEl.textContent = 'online · node ' + data.node + ' · chunk ' + (data.chunkSizeBytes / 1024) + ' КБ';
+      log('GET /api/health -> 200 ' + JSON.stringify(data));
+    } catch (err) {
+      pillEl.textContent = 'сервер недоступен';
+      log('Сервер не отвечает: ' + err.message + ' (запустите npm run dev)', 'err');
+    }
+  }
+
+  // ---------------- Часть 2 ----------------
+  async function loadMedia() {
+    try {
+      var res = await fetch('/api/media');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var items = await res.json();
+      mediaListEl.innerHTML = '';
+
+      if (!items.length) {
+        mediaEmptyEl.style.display = 'block';
+        log('Папка media/ пуста — добавьте .mp4 или .mp3', 'warn');
+        return;
+      }
+
+      mediaEmptyEl.style.display = 'none';
+      items.forEach(function (item, index) {
+        var btn = document.createElement('button');
+        btn.className = 'chip';
+        btn.textContent = (item.kind === 'audio' ? '♪ ' : '▶ ') + item.name + ' · ' + formatSize(item.size);
+        btn.addEventListener('click', function () { selectMedia(item, btn); });
+        mediaListEl.appendChild(btn);
+        if (index === 0) selectMedia(item, btn);
+      });
+
+      log('GET /api/media -> 200, файлов: ' + items.length, 'ok');
+    } catch (err) {
+      log('Ошибка /api/media: ' + err.message, 'err');
+    }
+  }
+
+  function selectMedia(item, btn) {
+    Array.prototype.forEach.call(mediaListEl.children, function (c) { c.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+
+    currentMedia = item;
+    var url = mediaUrl(item.name);
+
+    if (item.kind === 'audio') {
+      videoEl.style.display = 'none'; audioEl.style.display = 'block';
+      audioEl.src = url; audioEl.load();
+    } else {
+      audioEl.style.display = 'none'; videoEl.style.display = 'block';
+      videoEl.src = url; videoEl.load();
+    }
+    log('Выбран файл: ' + item.name + ' (' + item.mime + ', ' + formatSize(item.size) + ')');
+    log('src = ' + url, 'range');
+  }
+
+  function activePlayer() {
+    if (!currentMedia) return null;
+    return currentMedia.kind === 'audio' ? audioEl : videoEl;
+  }
+
+  function seekTo(fraction) {
+    var player = activePlayer();
+    if (!player) { log('Сначала выберите медиафайл', 'warn'); return; }
+    if (!isFinite(player.duration) || player.duration === 0) {
+      log('Метаданные ещё не загружены — нажмите Play и повторите', 'warn');
+      return;
+    }
+    player.currentTime = Math.max(0, Math.min(player.duration * fraction, player.duration - 0.5));
+    player.play().catch(function () { /* autoplay policy */ });
+  }
+
+  async function probe(url, headerValue, label) {
+    log((label || 'Запрос') + ': ' + url + (headerValue ? ' | ' + headerValue : ' | без Range'), 'range');
+    try {
+      var res = await fetch(url, headerValue ? { headers: { Range: headerValue } } : undefined);
+      setStats(res);
+      var body = await res.arrayBuffer();
+      log('Ответ: ' + res.status + ' ' + res.statusText +
+        ' | Content-Range: ' + (res.headers.get('Content-Range') || '—') +
+        ' | Content-Length: ' + (res.headers.get('Content-Length') || '—') +
+        ' | получено: ' + body.byteLength + ' байт', statusKind(res.status));
+    } catch (err) {
+      log('Ошибка запроса: ' + err.message, 'err');
+    }
+  }
+
+  function requireMedia() {
+    if (!currentMedia) { log('Сначала выберите медиафайл', 'warn'); return null; }
+    return mediaUrl(currentMedia.name);
+  }
+
+  // ---------------- Часть 3 ----------------
+  async function loadFiles() {
+    fileListEl.innerHTML = '<div class="empty">Загрузка…</div>';
+    try {
+      var res = await fetch('/api/files');
+      var data = await res.json();
+      if (!res.ok) {
+        fileListEl.innerHTML = '<div class="empty">Ошибка: ' + (data.error || res.status) + '</div>';
+        log('GET /api/files -> ' + res.status + ' ' + JSON.stringify(data), 'err');
+        return;
+      }
+      knownFiles = data;
+      log('GET /api/files -> 200, файлов: ' + data.length, 'ok');
+
+      fileListEl.innerHTML = '';
+      if (!data.length) {
+        fileListEl.innerHTML = '<div class="empty">Папка <b>files/</b> пуста.</div>';
+        updateZipUrl();
+        return;
+      }
+
+      data.forEach(function (file) {
+        var label = document.createElement('label');
+        label.className = 'fileitem';
+
+        var checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = file.name;
+        checkbox.checked = selectedFiles.has(file.name);
+        checkbox.addEventListener('change', function () {
+          if (checkbox.checked) selectedFiles.add(file.name); else selectedFiles.delete(file.name);
+          updateZipUrl();
+        });
+
+        var nameEl = document.createElement('span');
+        nameEl.className = 'name';
+        nameEl.textContent = file.name;
+
+        var sizeEl = document.createElement('span');
+        sizeEl.className = 'size';
+        sizeEl.textContent = formatSize(file.size);
+
+        label.appendChild(checkbox); label.appendChild(nameEl); label.appendChild(sizeEl);
+        fileListEl.appendChild(label);
+      });
+      updateZipUrl();
+    } catch (err) {
+      fileListEl.innerHTML = '<div class="empty">Сервер недоступен: ' + err.message + '</div>';
+      log('Ошибка /api/files: ' + err.message, 'err');
+    }
+  }
+
+  function setSelection(names) {
+    selectedFiles = new Set(names);
+    var boxes = fileListEl.querySelectorAll('input[type="checkbox"]');
+    boxes.forEach(function (box) { box.checked = selectedFiles.has(box.value); });
+    updateZipUrl();
+  }
+
+  function updateZipUrl() {
+    var names = Array.from(selectedFiles);
+    var btn = document.getElementById('btnDownloadZip');
+    if (!names.length) {
+      zipUrlEl.textContent = 'URL архива появится после выбора файлов.';
+      btn.disabled = true;
+      return;
+    }
+    zipUrlEl.textContent = buildArchiveUrl(names);
+    btn.disabled = false;
+  }
+
+  function downloadZip() {
+    var names = Array.from(selectedFiles);
+    if (!names.length) { log('Выберите хотя бы один файл', 'warn'); return; }
+    var url = buildArchiveUrl(names);
+    log('Скачивание (браузерный поток): ' + url, 'range');
+    var link = document.createElement('a');
+    link.href = url; link.rel = 'noopener';
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    log('Откройте скачанный bundle.zip: внутри выбранные файлы + manifest.txt', 'ok');
+  }
+
+  async function streamZipWithProgress() {
+    var names = Array.from(selectedFiles);
+    if (!names.length) { log('Выберите хотя бы один файл', 'warn'); return; }
+    var url = buildArchiveUrl(names);
+    log('Стрим-тест: читаем ответ по чанкам через ReadableStream', 'range');
+    zipProgressEl.style.width = '0%';
+    try {
+      var res = await fetch(url);
+      if (!res.ok) {
+        var errData = await res.json().catch(function () { return {}; });
+        log('Ответ: ' + res.status + ' ' + JSON.stringify(errData), statusKind(res.status));
+        return;
+      }
+      var total = Number(res.headers.get('Content-Length') || 0);
+      var reader = res.body.getReader();
+      var received = 0; var chunks = 0;
+      for (;;) {
+        var step = await reader.read();
+        if (step.done) break;
+        received += step.value.byteLength;
+        chunks += 1;
+        zipProgressEl.style.width = total ? Math.min(100, (received / total) * 100).toFixed(1) + '%' : '100%';
+      }
+      log('ZIP получен потоком: ' + received + ' байт, чанков: ' + chunks +
+          ', Content-Type: ' + (res.headers.get('Content-Type') || '—'), 'ok');
+      zipProgressEl.style.width = '100%';
+    } catch (err) {
+      log('Ошибка стрим-теста: ' + err.message, 'err');
+    }
+  }
+
+  async function testArchive(url, label) {
+    log(label + ': ' + url, 'range');
+    try {
+      var res = await fetch(url);
+      var type = res.headers.get('Content-Type') || '';
+      if (type.indexOf('application/json') !== -1) {
+        var data = await res.json();
+        log('Ответ: ' + res.status + ' ' + JSON.stringify(data), statusKind(res.status));
+      } else {
+        var buf = await res.arrayBuffer();
+        log('Ответ: ' + res.status + ' | ' + type + ' | байт: ' + buf.byteLength, statusKind(res.status));
+      }
+    } catch (err) {
+      log('Ошибка запроса: ' + err.message, 'err');
+    }
+  }
+
+  // ---------------- события плеера ----------------
+  ['loadstart','loadedmetadata','play','pause','ended','waiting'].forEach(function (eventName) {
+    [videoEl, audioEl].forEach(function (player) {
+      player.addEventListener(eventName, function () {
+        log('player event: ' + eventName + ' (currentTime=' + player.currentTime.toFixed(2) + 'с)');
+      });
+    });
+  });
+  [videoEl, audioEl].forEach(function (player) {
+    player.addEventListener('seeking', function () {
+      log('seeking -> ' + player.currentTime.toFixed(2) + 'с (браузер шлёт новый Range-запрос, ожидаем 206)', 'range');
+    });
+    player.addEventListener('error', function () {
+      log('Ошибка воспроизведения: проверьте файл в media/ и поддержку кодека браузером', 'err');
+    });
+  });
+
+  // ---------------- кнопки ----------------
+  document.getElementById('btnSeekStart').addEventListener('click', function () { seekTo(0); });
+  document.getElementById('btnSeekMiddle').addEventListener('click', function () { seekTo(0.5); });
+  document.getElementById('btnSeekEnd').addEventListener('click', function () { seekTo(0.9); });
+  document.getElementById('btnRangeTest').addEventListener('click', function () {
+    var url = requireMedia(); if (url) probe(url, 'bytes=0-1023', 'Range 0-1023');
+  });
+  document.getElementById('btnMidRange').addEventListener('click', function () {
+    var url = requireMedia(); if (url) probe(url, 'bytes=5242880-', 'Range с 5 МБ');
+  });
+  document.getElementById('btnFullTest').addEventListener('click', function () {
+    var url = requireMedia(); if (url) probe(url, null, 'Без Range');
+  });
+  document.getElementById('btnBadRange').addEventListener('click', function () {
+    var url = requireMedia(); if (url) probe(url, 'bytes=999999999999-999999999999', 'Некорректный Range');
+  });
+  document.getElementById('btnTraversal').addEventListener('click', function () {
+    probe('/api/stream/' + encodeURIComponent('../server.js'), null, 'Path Traversal в media');
+  });
+  document.getElementById('btnMissing').addEventListener('click', function () {
+    probe('/api/stream/no-such-file.mp4', null, 'Несуществующий файл');
+  });
+
+  document.getElementById('btnRefreshFiles').addEventListener('click', loadFiles);
+  document.getElementById('btnSelectAll').addEventListener('click', function () {
+    setSelection(knownFiles.map(function (f) { return f.name; }));
+  });
+  document.getElementById('btnSelectNone').addEventListener('click', function () { setSelection([]); });
+  document.getElementById('btnSelectFirst').addEventListener('click', function () {
+    setSelection(knownFiles.length ? [knownFiles[0].name] : []);
+  });
+  document.getElementById('btnDownloadZip').addEventListener('click', downloadZip);
+  document.getElementById('btnStreamTest').addEventListener('click', streamZipWithProgress);
+  document.getElementById('btnTestEmpty').addEventListener('click', function () {
+    testArchive('/api/archive', 'Пустой список файлов');
+  });
+  document.getElementById('btnTestTraversalZip').addEventListener('click', function () {
+    testArchive('/api/archive?files=' + encodeURIComponent('../server.js'), 'Path Traversal в ZIP');
+  });
+  document.getElementById('btnTestMissingZip').addEventListener('click', function () {
+    testArchive('/api/archive?files=no-such-file.txt', 'Отсутствующий файл');
+  });
+  document.getElementById('btnClearLog').addEventListener('click', function () { logEl.innerHTML = ''; });
+
+  log('Страница загружена, проверяю сервер…');
+  health();
+  loadMedia();
+  loadFiles();
+  updateZipUrl();
+})();
+</script>
+</body>
+</html>
+
+
+              <script>
+                              // config/index.js
+'use strict';
+
+const path = require('path');
+
+const ROOT_DIR = path.resolve(__dirname, '..');
+
+const cliArg = process.argv.find((arg) => arg.startsWith('--size='));
+const cliSize = cliArg ? Number(cliArg.split('=')[1]) : NaN;
+
+module.exports = {
+  ROOT_DIR,
+  PUBLIC_DIR: path.join(ROOT_DIR, 'public'),
+  MEDIA_DIR: path.join(ROOT_DIR, 'media'),
+  FILES_DIR: path.join(ROOT_DIR, 'files'),
+  TMP_DIR: path.join(ROOT_DIR, 'tmp'),
+  DOCS_DIR: path.join(ROOT_DIR, 'docs'),
+
+  PORT: Number(process.env.PORT || 3000),
+  HOST: process.env.HOST || '0.0.0.0',
+
+  // Размер одного чанка при ответе 206 Partial Content
+  CHUNK_SIZE: 1024 * 1024,
+
+  // Бенчмарк
+  BENCHMARK_FILE_NAME: 'big.log',
+  BENCHMARK_BUFFER_GZ: 'big-buffer.gz',
+  BENCHMARK_STREAM_GZ: 'big-stream.gz',
+  BENCHMARK_DEFAULT_SIZE_MB: Number.isFinite(cliSize) && cliSize > 0 ? cliSize : Number(process.env.SIZE_MB || 50),
+  MEMORY_SAMPLER_INTERVAL_MS: 5,
+  STREAM_HIGH_WATER_MARK: 64 * 1024,
+};
+
+// services/console.js
+// Небольшая обёртка над console.log для аккуратного вывода бенчмарка
+'use strict';
+
+const COLORS = {
+  reset: '\x1b[0m',
+  bold: '\x1b[1m',
+  dim: '\x1b[2m',
+  red: '\x1b[31m',
+  green: '\x1b[32m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+};
+
+const paint = (color, text) => `${COLORS[color] || ''}${text}${COLORS.reset}`;
+
+module.exports = {
+  title: (text) => console.log(`\n${paint('bold', text)}`),
+  section: (text) => console.log(`\n${paint('cyan', text)}`),
+  line: (text = '') => console.log(text),
+  info: (text) => console.log(text),
+  ok: (text) => console.log(paint('green', text)),
+  warn: (text) => console.log(paint('yellow', text)),
+  error: (text) => console.log(paint('red', text)),
+  bold: (text) => paint('bold', text),
+  green: (text) => paint('green', text),
+  yellow: (text) => paint('yellow', text),
+  dim: (text) => paint('dim', text),
+};
+
+// services/memoryService.js
+// Замер потребления памяти процессом (RSS) + сэмплер пикового значения
+'use strict';
+
+const config = require('../config');
+
+/** Текущее потребление памяти процессом (RSS) в мегабайтах */
+const getMemoryMb = () => process.memoryUsage().rss / 1024 / 1024;
+
+/**
+ * Сэмплер пикового RSS.
+ * Между двумя точками замера процесс может кратковременно выделить огромный
+ * буфер (например, readFile + gzipSync), поэтому RSS опрашивается по таймеру.
+ */
+function startMemorySampler(intervalMs = config.MEMORY_SAMPLER_INTERVAL_MS) {
+  const sampler = {
+    peak: getMemoryMb(),
+    samples: 0,
+    timer: setInterval(() => {
+      sampler.samples += 1;
+      const current = getMemoryMb();
+      if (current > sampler.peak) sampler.peak = current;
+    }, intervalMs),
+  };
+  return sampler;
+}
+
+function stopMemorySampler(sampler) {
+  clearInterval(sampler.timer);
+  return Math.max(sampler.peak, getMemoryMb());
+}
+
+/** Замер пикового RSS и времени выполнения произвольной асинхронной задачи */
+async function measureTask(task) {
+  const memBefore = getMemoryMb();
+  const sampler = startMemorySampler();
+  const startedAt = process.hrtime.bigint();
+
+  let error = null;
+  let result;
+  try {
+    result = await task();
+  } catch (err) {
+    error = err;
+  }
+
+  const elapsedNs = Number(process.hrtime.bigint() - startedAt);
+  const memPeak = stopMemorySampler(sampler);
+
+  if (error) throw error;
+
+  return {
+    ms: elapsedNs / 1e6,
+    memBefore,
+    memPeak,
+    memAfter: getMemoryMb(),
+    memDelta: memPeak - memBefore,
+    samples: sampler.samples,
+    result,
+  };
+}
+
+module.exports = { getMemoryMb, startMemorySampler, stopMemorySampler, measureTask };
+
+// services/fileGeneratorService.js
+// Генерация большого файла через Writable-поток с корректным backpressure (событие drain)
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const MESSAGE =
+  'request completed method=GET path=/api/stream/media/sample.mp4 status=206 duration_ms=12';
+const TRACE_ID = 'a1b2c3d4e5';
+
+// Все части строки фиксированной длины => длина строки постоянна,
+// что позволяет точно контролировать итоговый размер файла.
+function buildLine(index) {
+  const seq = String(index).padStart(9, '0');
+  return `${new Date().toISOString()} seq=${seq} ${MESSAGE} trace=${TRACE_ID}\n`;
+}
+
+/**
+ * Пишет строки в fs.createWriteStream до достижения нужного объёма.
+ * Если write() вернул false — буфер переполнен, ждём событие drain
+ * и только потом продолжаем запись (иначе RAM улетит в гигабайты).
+ *
+ * @param {string} filePath путь к создаваемому файлу
+ * @param {number} sizeMb   целевой размер в мегабайтах
+ * @returns {Promise<{bytes:number, lines:number}>}
+ */
+function generateBigLog(filePath, sizeMb) {
+  return new Promise((resolve, reject) => {
+    const targetBytes = Math.ceil(sizeMb * 1024 * 1024);
+    const lineBytes = Buffer.byteLength(buildLine(0), 'utf8');
+
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const out = fs.createWriteStream(filePath, { encoding: 'utf8' });
+
+    let writtenBytes = 0;
+    let lineIndex = 0;
+    let drainEvents = 0;
+    let settled = false;
+
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      out.destroy();
+      reject(err);
+    };
+
+    out.on('error', fail);
+
+    const pump = () => {
+      if (settled) return;
+
+      let canWrite = true;
+      while (writtenBytes < targetBytes && canWrite) {
+        const chunk = buildLine(lineIndex++);
+        writtenBytes += lineBytes;
+        canWrite = out.write(chunk);
+      }
+
+      if (writtenBytes < targetBytes) {
+        drainEvents += 1;
+        out.once('drain', pump);
+        return;
+      }
+
+      out.end(() => {
+        if (settled) return;
+        settled = true;
+        resolve({ bytes: writtenBytes, lines: lineIndex, drainEvents });
+      });
+    };
+
+    pump();
+  });
+}
+
+module.exports = { generateBigLog, buildLine };
+
+// services/compressionService.js
+// Два сценария gzip-сжатия: буферизация и потоки (pipeline)
+'use strict';
+
+const fs = require('fs');
+const zlib = require('zlib');
+const { pipeline } = require('stream/promises');
+const config = require('../config');
+
+/**
+ * Буферизация: файл ЦЕЛИКОМ загружается в RAM, затем синхронно сжимается
+ * (в памяти одновременно живут исходный буфер и результат сжатия).
+ */
+async function compressWithBuffer(srcPath, destPath) {
+  const raw = await fs.promises.readFile(srcPath);
+  const gzipped = zlib.gzipSync(raw, { level: 9 });
+  await fs.promises.writeFile(destPath, gzipped);
+}
+
+/**
+ * Потоки: данные прогоняются через буфер 64 КБ, потребление RAM
+ * практически не зависит от размера файла.
+ * pipeline() сам прокидывает ошибки и уничтожает потоки (освобождает fd).
+ */
+async function compressWithStream(srcPath, destPath) {
+  await pipeline(
+    fs.createReadStream(srcPath, { highWaterMark: config.STREAM_HIGH_WATER_MARK }),
+    zlib.createGzip({ level: 9 }),
+    fs.createWriteStream(destPath)
+  );
+}
+
+module.exports = { compressWithBuffer, compressWithStream };
+
+// services/benchmarkService.js
+// Задание 1.1: оркестрация бенчмарка и печать отчёта
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const config = require('../config');
+const out = require('./console');
+const { getMemoryMb, measureTask } = require('./memoryService');
+const { generateBigLog } = require('./fileGeneratorService');
+const { compressWithBuffer, compressWithStream } = require('./compressionService');
+
+const toMb = (bytes) => bytes / 1024 / 1024;
+const fmt = (value, digits = 2) => Number(value).toFixed(digits);
+
+async function removeIfExists(filePath) {
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+}
+
+async function prepareWorkspace() {
+  for (const dir of [config.TMP_DIR, config.MEDIA_DIR, config.FILES_DIR, config.PUBLIC_DIR, config.DOCS_DIR]) {
+    await fs.promises.mkdir(dir, { recursive: true });
+  }
+}
+
+async function cleanTmp() {
+  await removeIfExists(path.join(config.TMP_DIR, config.BENCHMARK_FILE_NAME));
+  await removeIfExists(path.join(config.TMP_DIR, config.BENCHMARK_BUFFER_GZ));
+  await removeIfExists(path.join(config.TMP_DIR, config.BENCHMARK_STREAM_GZ));
+}
+
+/** Шаг 1 — генерация тестового файла 50+ МБ */
+async function stepGenerate(sizeMb) {
+  const filePath = path.join(config.TMP_DIR, config.BENCHMARK_FILE_NAME);
+  await removeIfExists(filePath);
+
+  out.title(`[1/3] Генерация ${path.relative(config.ROOT_DIR, filePath)} (${sizeMb} МБ)`);
+
+  const measurement = await measureTask(() => generateBigLog(filePath, sizeMb));
+  const stat = await fs.promises.stat(filePath);
+
+  out.line(`      записано:      ${fmt(toMb(stat.size))} МБ, строк: ${measurement.result.lines.toLocaleString('ru-RU')}`);
+  out.line(`      время:         ${fmt(measurement.ms, 1)} мс`);
+  out.line(`      событий drain: ${measurement.result.drainEvents} (backpressure отработал)`);
+  out.line(`      RSS до:        ${fmt(measurement.memBefore)} МБ | пик: ${out.yellow(fmt(measurement.memPeak) + ' МБ')} | после: ${fmt(measurement.memAfter)} МБ`);
+
+  if (stat.size < 50 * 1024 * 1024) {
+    out.warn('      ВНИМАНИЕ: файл меньше 50 МБ — увеличьте --size');
+  }
+
+  return { filePath, sizeBytes: stat.size, ...measurement };
+}
+
+/** Шаг 2/3 — сжатие выбранным способом + замер */
+async function stepCompress(index, label, srcPath, destPath, compressor) {
+  await removeIfExists(destPath);
+  out.title(`[${index}/3] ${label}`);
+
+  const measurement = await measureTask(() => compressor(srcPath, destPath));
+  const stat = await fs.promises.stat(destPath);
+
+  out.line(`      файл:          ${path.relative(config.ROOT_DIR, destPath)} (${fmt(toMb(stat.size), 3)} МБ)`);
+  out.line(`      время:         ${fmt(measurement.ms, 1)} мс`);
+  out.line(`      RSS до:        ${fmt(measurement.memBefore)} МБ`);
+  out.line(`      RSS пик:       ${out.yellow(fmt(measurement.memPeak) + ' МБ')}`);
+  out.line(`      RSS после:     ${fmt(measurement.memAfter)} МБ`);
+  out.line(`      дельта пика:   +${fmt(measurement.memDelta)} МБ`);
+
+  return { label, destPath, sizeBytes: stat.size, ...measurement };
+}
+
+function printSummary(generated, bufferResult, streamResult) {
+  out.section('ИТОГ');
+
+  const sameSize = bufferResult.sizeBytes === streamResult.sizeBytes;
+  out.line(
+    `  Размеры .gz совпадают: ${sameSize ? out.green('да') : out.error('нет')} ` +
+      `(${fmt(toMb(bufferResult.sizeBytes), 3)} МБ vs ${fmt(toMb(streamResult.sizeBytes), 3)} МБ)`
+  );
+  out.line(`  Исходный файл:         ${fmt(toMb(generated.sizeBytes))} МБ`);
+  out.line(`  Время:                 буферизация ${fmt(bufferResult.ms, 1)} мс | потоки ${fmt(streamResult.ms, 1)} мс`);
+
+  const ratio = streamResult.memPeak > 0 ? bufferResult.memPeak / streamResult.memPeak : Infinity;
+  out.line(
+    `  Пиковый RSS:           ${fmt(bufferResult.memPeak)} МБ -> ${fmt(streamResult.memPeak)} МБ ` +
+      out.green(`(в ${fmt(ratio, 1)} раза меньше)`)
+  );
+  out.line(`  Экономия памяти:       ${fmt(bufferResult.memPeak - streamResult.memPeak)} МБ`);
+  out.line('');
+  out.line('  Вывод: потребление RAM у потоков определяется размером буфера (64 КБ),');
+  out.line('  а не размером файла. Буферизация держит в памяти 2–3 копии файла целиком,');
+  out.line('  поэтому при 20 одновременных запросах процесс упадёт по OOM.');
+}
+
+/**
+ * Запуск полного бенчмарка.
+ * @param {{sizeMb?: number, clean?: boolean}} options
+ */
+async function runBenchmark(options = {}) {
+  const sizeMb = options.sizeMb || config.BENCHMARK_DEFAULT_SIZE_MB;
+
+  await prepareWorkspace();
+
+  out.section('=== Node.js Streams Lab | буферизация против потоков ===');
+  out.line(`Целевой размер файла: ${sizeMb} МБ`);
+  out.line(`Память на старте:     ${fmt(getMemoryMb())} МБ (RSS)`);
+  out.line(`Node.js:              ${process.version}`);
+
+  const generated = await stepGenerate(sizeMb);
+
+  const bufferResult = await stepCompress(
+    2,
+    'Буферизация: readFile -> gzipSync -> writeFile',
+    generated.filePath,
+    path.join(config.TMP_DIR, config.BENCHMARK_BUFFER_GZ),
+    compressWithBuffer
+  );
+
+  const streamResult = await stepCompress(
+    3,
+    'Потоки: createReadStream -> createGzip -> createWriteStream (pipeline)',
+    generated.filePath,
+    path.join(config.TMP_DIR, config.BENCHMARK_STREAM_GZ),
+    compressWithStream
+  );
+
+  printSummary(generated, bufferResult, streamResult);
+
+  if (options.clean) {
+    await cleanTmp();
+    out.ok('Временные файлы tmp/ удалены (--clean)');
+  }
+
+  return { generated, buffer: bufferResult, stream: streamResult };
+}
+
+module.exports = { runBenchmark, cleanTmp, prepareWorkspace };
+
+// benchmark.js
+// Точка входа для Задания 1.1
+// Запуск: npm run bench | node benchmark.js --size=200 | node benchmark.js --clean
+'use strict';
+
+const config = require('./config');
+const { runBenchmark, cleanTmp } = require('./services/benchmarkService');
+
+async function main() {
+  const shouldClean = process.argv.includes('--clean');
+
+  await runBenchmark({
+    sizeMb: config.BENCHMARK_DEFAULT_SIZE_MB,
+    clean: shouldClean,
+  });
+
+  if (!shouldClean) {
+    // отдельно подчищаем tmp/ при необходимости: node benchmark.js --clean
+    await Promise.resolve();
+  }
+}
+
+main().catch((err) => {
+  console.error('\x1b[31mОшибка бенчмарка:\x1b[0m', err);
+  process.exitCode = 1;
+});
+
+// services/pathGuardService.js
+// Задание: защита от Path Traversal. Любой маршрут, принимающий имя файла
+// от клиента, обязан проверять путь на выход за пределы разрешённой директории.
+'use strict';
+
+const path = require('path');
+
+const FORBIDDEN_NAMES = new Set(['.', '..']);
+
+/**
+ * Проверяет "чистоту" имени файла: запрещены разделители пути, переходы
+ * наверх, абсолютные пути, NULL-байты и любые значения, не совпадающие
+ * с path.basename(filename).
+ * @param {string} filename
+ * @returns {boolean}
+ */
+function isSafeFileName(filename) {
+  if (typeof filename !== 'string') return false;
+  const trimmed = filename.trim();
+  if (trimmed.length === 0) return false;
+  if (trimmed.includes('\0')) return false;
+  if (FORBIDDEN_NAMES.has(trimmed)) return false;
+  if (trimmed !== path.basename(trimmed)) return false;
+  if (path.isAbsolute(trimmed)) return false;
+  return true;
+}
+
+/**
+ * Возвращает абсолютный путь внутри baseDir либо null, если имя файла
+ * пытается выйти за пределы папки.
+ * @param {string} baseDir
+ * @param {string} filename
+ * @returns {string|null}
+ */
+function safeResolve(baseDir, filename) {
+  if (!isSafeFileName(filename)) return null;
+
+  const base = path.resolve(baseDir);
+  const resolved = path.resolve(base, filename.trim());
+
+  // Двойная страховка: итоговый путь обязан начинаться с базовой директории
+  if (resolved !== base && !resolved.startsWith(base + path.sep)) return null;
+
+  return resolved;
+}
+
+/** Список потенциально опасных значений — используется для тестов/лога */
+const ATTACK_SAMPLES = [
+  '../server.js',
+  '..%2f..%2fetc%2fpasswd',
+  '/etc/passwd',
+  'C:\\Windows\\win.ini',
+  'subdir/file.txt',
+  '....//....//server.js',
+];
+
+module.exports = { isSafeFileName, safeResolve, ATTACK_SAMPLES };
+
+// services/mimeService.js
+'use strict';
+
+const path = require('path');
+
+const MIME_TYPES = {
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mkv': 'video/x-matroska',
+  '.mov': 'video/quicktime',
+  '.avi': 'video/x-msvideo',
+  '.m4v': 'video/x-m4v',
+  '.ts': 'video/mp2t',
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.ogg': 'audio/ogg',
+  '.oga': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.flac': 'audio/flac',
+  '.txt': 'text/plain; charset=utf-8',
+  '.log': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.pdf': 'application/pdf',
+  '.zip': 'application/zip',
+};
+
+const DEFAULT_MIME = 'application/octet-stream';
+
+function getExtension(filePath) {
+  return path.extname(filePath).toLowerCase();
+}
+
+function getMimeType(filePath) {
+  return MIME_TYPES[getExtension(filePath)] || DEFAULT_MIME;
+}
+
+function getMediaKind(filePath) {
+  const mime = getMimeType(filePath);
+  if (mime.startsWith('audio/')) return 'audio';
+  if (mime.startsWith('video/')) return 'video';
+  return 'other';
+}
+
+module.exports = { MIME_TYPES, getMimeType, getMediaKind, getExtension };
+
+// services/mediaService.js
+// Часть 2: метаданные медиа, парсинг заголовка Range, отдача чанков через pipeline
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { pipeline } = require('stream/promises');
+const config = require('../config');
+const { safeResolve } = require('./pathGuardService');
+const { getMimeType, getMediaKind } = require('./mimeService');
+
+const CLIENT_ABORT_CODES = new Set([
+  'ERR_STREAM_PREMATURE_CLOSE',
+  'ERR_STREAM_DESTROYED',
+  'ECONNRESET',
+  'EPIPE',
+  'ECANCELED',
+]);
+
+class HttpError extends Error {
+  constructor(status, message, headers = {}) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+    this.headers = headers;
+  }
+}
+
+/** stat() файла: возвращает null, если файла нет или это не файл */
+async function statFile(filePath) {
+  try {
+    const stat = await fs.promises.stat(filePath);
+    return stat.isFile() ? stat : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Разрешает имя файла из URL в путь внутри media/ с защитой от Path Traversal.
+ * @throws {HttpError} 400 — некорректное имя, 404 — файла нет
+ */
+async function resolveMediaFile(filename) {
+  const filePath = safeResolve(config.MEDIA_DIR, filename);
+  if (!filePath) {
+    throw new HttpError(400, `Некорректное имя файла: ${String(filename).slice(0, 64)}`);
+  }
+  const stat = await statFile(filePath);
+  if (!stat) {
+    throw new HttpError(404, `Файл не найден: ${filename}`);
+  }
+  return { filePath, stat };
+}
+
+/**
+ * Разбор заголовка Range и расчёт границ чанка.
+ * Поддерживает: "bytes=0-", "bytes=0-524287", "bytes=-500", мультисписки (берётся первый).
+ *
+ * @returns {{mode:'full'} | {mode:'partial', start:number, end:number, contentLength:number} | {mode:'invalid'}}
+ */
+function parseRangeHeader(rangeHeader, fileSize, chunkSize = config.CHUNK_SIZE) {
+  if (!rangeHeader) return { mode: 'full' };
+
+  const raw = String(rangeHeader).trim();
+  if (!/^bytes=/i.test(raw)) return { mode: 'invalid' };
+
+  const firstRange = raw.replace(/^bytes=/i, '').split(',')[0].trim();
+  const match = /^(\d*)-(\d*)$/.exec(firstRange);
+
+  if (!match || (match[1] === '' && match[2] === '')) return { mode: 'invalid' };
+
+  let start;
+  let end;
+
+  if (match[1] === '') {
+    // "bytes=-N" — последние N байт файла
+    const tail = Number(match[2]);
+    if (!Number.isFinite(tail) || tail <= 0) return { mode: 'invalid' };
+    start = Math.max(0, fileSize - tail);
+    end = fileSize - 1;
+  } else {
+    start = Number(match[1]);
+    const requestedEnd = match[2] !== '' ? Number(match[2]) : start + chunkSize - 1;
+    end = Math.min(requestedEnd, fileSize - 1);
+  }
+
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    start < 0 ||
+    start >= fileSize ||
+    start > end
+  ) {
+    return { mode: 'invalid' };
+  }
+
+  // Диапазон байтов включительный, поэтому +1
+  return { mode: 'partial', start, end, contentLength: end - start + 1 };
+}
+
+/**
+ * Отдаёт поток в HTTP-ответ через pipeline().
+ * pipeline сам уничтожает источник при преждевременном закрытии ответа,
+ * но добавляем явный destroy на событие close — файловый дескриптор не зависнет.
+ *
+ * @returns {Promise<{ok:boolean, aborted:boolean, error?:Error}>}
+ */
+async function pipeToResponse(readStream, res) {
+  const destroySource = () => {
+    if (!readStream.destroyed) readStream.destroy();
+  };
+  res.on('close', destroySource);
+  res.on('aborted', destroySource);
+
+  try {
+    await pipeline(readStream, res);
+    return { ok: true, aborted: false };
+  } catch (err) {
+    if (err && CLIENT_ABORT_CODES.has(err.code)) return { ok: false, aborted: true };
+    return { ok: false, aborted: false, error: err };
+  } finally {
+    res.removeListener('close', destroySource);
+    res.removeListener('aborted', destroySource);
+  }
+}
+
+/**
+ * Главная логика маршрута GET /api/stream/:filename
+ * 200 (весь файл) / 206 (чанк) / 416 (некорректный диапазон) / 404 / 400
+ */
+async function streamMedia(filename, req, res) {
+  const { filePath, stat } = await resolveMediaFile(filename);
+
+  const fileSize = stat.size;
+  const mimeType = getMimeType(filePath);
+  const range = parseRangeHeader(req.headers.range, fileSize);
+
+  // --- Range не передан: отдаём весь файл потоком (200) --------------------
+  if (range.mode === 'full') {
+    res.writeHead(200, {
+      'Content-Length': fileSize,
+      'Content-Type': mimeType,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-store',
+    });
+
+    const fullStream = fs.createReadStream(filePath);
+    const result = await pipeToResponse(fullStream, res);
+    return { status: 200, filePath, fileSize, range: null, result };
+  }
+
+  // --- Некорректный диапазон: 416 Range Not Satisfiable --------------------
+  if (range.mode === 'invalid') {
+    res.setHeader('Content-Range', `bytes */${fileSize}`);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.status(416).end();
+    return { status: 416, filePath, fileSize, range: null, result: { ok: true, aborted: false } };
+  }
+
+  // --- Чанк файла: 206 Partial Content -------------------------------------
+  const { start, end, contentLength } = range;
+
+  res.writeHead(206, {
+    'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+    'Accept-Ranges': 'bytes',
+    'Content-Length': contentLength,
+    'Content-Type': mimeType,
+    'Cache-Control': 'no-store',
+  });
+
+  const chunkStream = fs.createReadStream(filePath, { start, end });
+  const result = await pipeToResponse(chunkStream, res);
+
+  return { status: 206, filePath, fileSize, range: { start, end, contentLength }, result };
+}
+
+/** Список файлов в media/ для интерфейса */
+async function listMedia() {
+  let entries;
+  try {
+    entries = await fs.promises.readdir(config.MEDIA_DIR, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+
+  const items = [];
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const fullPath = path.join(config.MEDIA_DIR, entry.name);
+    const stat = await statFile(fullPath);
+    if (!stat) continue;
+    items.push({
+      name: entry.name,
+      size: stat.size,
+      mime: getMimeType(fullPath),
+      kind: getMediaKind(fullPath),
+    });
+  }
+  return items.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+module.exports = {
+  HttpError,
+  statFile,
+  resolveMediaFile,
+  parseRangeHeader,
+  pipeToResponse,
+  streamMedia,
+  listMedia,
+};
+
+// services/fileService.js
+// Часть 3 (GET /api/files): список файлов папки files/ без подпапок
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const config = require('../config');
+const { statFile } = require('./mediaService');
+const { getMimeType } = require('./mimeService');
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
+/**
+ * Читает содержимое папки files/ и возвращает [{ name, size, mime }].
+ * @throws {HttpError} 404 — папка не найдена, 500 — прочая ошибка
+ */
+async function listFiles() {
+  let entries;
+  try {
+    entries = await fs.promises.readdir(config.FILES_DIR, { withFileTypes: true });
+  } catch (err) {
+    if (err.code === 'ENOENT') throw new HttpError(404, 'Папка files/ не найдена');
+    throw new HttpError(500, `Не удалось прочитать папку files/: ${err.message}`);
+  }
+
+  const files = [];
+  for (const entry of entries) {
+    if (!entry.isFile()) continue; // только файлы, без подпапок
+    const fullPath = path.join(config.FILES_DIR, entry.name);
+    const stat = await statFile(fullPath);
+    if (!stat) continue;
+    files.push({ name: entry.name, size: stat.size, mime: getMimeType(fullPath) });
+  }
+
+  return files.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+module.exports = { listFiles, HttpError };
+
+// services/archiveService.js
+// Часть 3 (GET /api/archive): потоковая сборка ZIP напрямую в HTTP-ответ
+'use strict';
+
+const fs = require('fs');
+const archiver = require('archiver');
+const config = require('../config');
+const { safeResolve } = require('./pathGuardService');
+const { statFile } = require('./mediaService');
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
+/**
+ * Приводит req.query.files к массиву.
+ * Если выбран ровно один файл, Express передаёт строку, а не массив.
+ */
+function normalizeQueryFiles(raw) {
+  const list = Array.isArray(raw) ? raw : raw === undefined || raw === null ? [] : [raw];
+  return list.map((value) => String(value).trim()).filter((value) => value.length > 0);
+}
+
+/**
+ * Валидация ВСЕХ файлов ДО отправки заголовков ответа.
+ * Иначе при ошибке мы уже не сможем вернуть JSON со статусом 400/404.
+ *
+ * @throws {HttpError} 400 — пустой список / Path Traversal, 404 — файла нет на диске
+ */
+async function validateRequestedFiles(rawQueryValue) {
+  const names = normalizeQueryFiles(rawQueryValue);
+
+  if (names.length === 0) {
+    throw new HttpError(
+      400,
+      'Не указано ни одного файла. Пример: /api/archive?files=doc.txt&files=photo.jpg'
+    );
+  }
+
+  const validated = [];
+  for (const name of names) {
+    const fullPath = safeResolve(config.FILES_DIR, name);
+    if (!fullPath) {
+      throw new HttpError(400, `Некорректное имя файла (возможный Path Traversal): ${name}`);
+    }
+    const stat = await statFile(fullPath);
+    if (!stat) {
+      throw new HttpError(404, `Файл не найден: ${name}`);
+    }
+    validated.push({ name, fullPath, size: stat.size });
+  }
+
+  return validated;
+}
+
+/** Содержимое виртуального manifest.txt */
+function buildManifest(files) {
+  const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+  return [
+    '=== manifest.txt ===',
+    `Дата сборки:       ${new Date().toISOString()}`,
+    `Файлов в архиве:   ${files.length}`,
+    `Суммарный размер:  ${totalSize} байт (${(totalSize / 1024 / 1024).toFixed(2)} МБ)`,
+    '',
+    'Список упакованных файлов:',
+    ...files.map((file) => `  - ${file.name} (${file.size} байт)`),
+    '',
+    'Архив собран потоково (archiver -> res), без промежуточной записи на диск.',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Собирает ZIP «на лету» и пишет его прямо в res.
+ * - archive.pipe(res)
+ * - archive.file(...) для каждого валидного файла
+ * - archive.append(manifest, { name: 'manifest.txt' })
+ * - archive.abort() при обрыве соединения клиентом
+ * - archive.finalize() обязательно, иначе загрузка в браузере зависнет
+ *
+ * @returns {Promise<{aborted:boolean, bytes:number, count:number}>}
+ */
+async function streamZip(res, files, options = {}) {
+  const zipName = options.zipName || 'bundle.zip';
+
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="${zipName}"`);
+  res.setHeader('Cache-Control', 'no-store');
+
+  const archive = archiver('zip', { zlib: { level: 9 } });
+
+  let completed = false;
+  let abortedByClient = false;
+
+  archive.on('warning', (err) => {
+    if (err && err.code === 'ENOENT') console.warn('archiver warning:', err.message);
+    else console.error('archiver warning:', err);
+  });
+
+  archive.on('error', (err) => {
+    console.error('Ошибка архивации:', err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Ошибка сборки архива' });
+    } else {
+      res.end();
+    }
+  });
+
+  archive.on('end', () => { completed = true; });
+  archive.on('close', () => { completed = true; });
+
+  // Обрыв соединения клиентом (закрыл вкладку / отменил загрузку)
+  res.on('close', () => {
+    if (!completed && !res.writableEnded && !abortedByClient) {
+      abortedByClient = true;
+      console.log(
+        `Клиент прервал загрузку архива (отправлено ${archive.pointer()} байт) -> archive.abort()`
+      );
+      archive.abort();
+    }
+  });
+
+  // Подключаем поток архива напрямую в HTTP-ответ
+  archive.pipe(res);
+
+  for (const file of files) {
+    // второй аргумент — имя файла внутри архива
+    archive.file(fs.createReadStream(file.fullPath), { name: file.name });
+  }
+
+  archive.append(buildManifest(files), { name: 'manifest.txt' });
+
+  try {
+    await archive.finalize();
+  } catch (err) {
+    if (!abortedByClient) {
+      console.error('Ошибка при archive.finalize():', err);
+      if (!res.headersSent) res.status(500).json({ error: 'Ошибка сборки архива' });
+      else res.end();
+    }
+  }
+
+  return { aborted: abortedByClient, bytes: archive.pointer(), count: files.length };
+}
+
+module.exports = {
+  HttpError,
+  normalizeQueryFiles,
+  validateRequestedFiles,
+  buildManifest,
+  streamZip,
+};
+
+// middlewares/asyncRoute.js
+'use strict';
+
+/** Оборачивает async-обработчик, чтобы ошибки попадали в errorHandler */
+module.exports = (handler) => (req, res, next) =>
+  Promise.resolve(handler(req, res, next)).catch(next);
+
+// middlewares/requestLogger.js
+'use strict';
+
+/** Лог запросов: удобно видеть 206 Partial Content и Range прямо в терминале */
+module.exports = function requestLogger(req, res, next) {
+  const startedAt = Date.now();
+
+  res.on('close', () => {
+    const range = req.headers.range ? ` range="${req.headers.range}"` : '';
+    const color = res.statusCode >= 500 ? '\x1b[31m' : res.statusCode === 206 ? '\x1b[36m' : '\x1b[32m';
+    console.log(
+      `${color}${req.method} ${req.originalUrl} -> ${res.statusCode}\x1b[0m (${
+        Date.now() - startedAt
+      } мс)${range}`
+    );
+  });
+
+  next();
+};
+
+// middlewares/errorHandler.js
+'use strict';
+
+const { HttpError } = require('../services/mediaService');
+const { HttpError: FileHttpError } = require('../services/fileService');
+const { HttpError: ArchiveHttpError } = require('../services/archiveService');
+
+const HTTP_ERROR_CLASSES = new Set([HttpError, FileHttpError, ArchiveHttpError]);
+
+function notFoundHandler(req, res) {
+  res.status(404).json({ error: `Маршрут не найден: ${req.method} ${req.originalUrl}` });
+}
+
+// eslint-disable-next-line no-unused-vars
+function errorHandler(err, req, res, next) {
+  const isHttpError =
+    err && (HTTP_ERROR_CLASSES.has(err.constructor) || typeof err.status === 'number');
+
+  if (isHttpError) {
+    const status = Number(err.status) || 500;
+    if (res.headersSent) return res.end();
+    const payload = { error: err.message };
+    if (err.headers) {
+      for (const [key, value] of Object.entries(err.headers)) res.setHeader(key, value);
+    }
+    return res.status(status).json(payload);
+  }
+
+  console.error('Необработанная ошибка:', err);
+  if (res.headersSent) return res.end();
+  res.status(500).json({ error: 'Внутренняя ошибка сервера' });
+}
+
+module.exports = { notFoundHandler, errorHandler };
+
+// routes/mediaRoutes.js
+'use strict';
+
+const express = require('express');
+const asyncRoute = require('../middlewares/asyncRoute');
+const { streamMedia, listMedia, HttpError } = require('../services/mediaService');
+
+const router = express.Router();
+
+/**
+ * GET /api/stream/:filename
+ * 200 — весь файл потоком, 206 — чанк по Range, 416 — некорректный диапазон,
+ * 404 — файла нет, 400 — попытка Path Traversal.
+ */
+router.get(
+  '/stream/:filename',
+  asyncRoute(async (req, res) => {
+    const outcome = await streamMedia(req.params.filename, req, res);
+
+    if (outcome.result && outcome.result.aborted) {
+      const rangeInfo = outcome.range
+        ? `bytes ${outcome.range.start}-${outcome.range.end}`
+        : 'весь файл';
+      console.log(`Клиент оборвал соединение: ${outcome.filePath} (${rangeInfo}) — fd освобождён`);
+      return;
+    }
+
+    if (outcome.result && outcome.result.error) {
+      console.error('Ошибка стриминга:', outcome.result.error);
+      if (!res.headersSent) throw new HttpError(500, 'Ошибка чтения файла');
+      res.end();
+    }
+  })
+);
+
+/** GET /api/media — список доступных медиафайлов для интерфейса */
+router.get(
+  '/media',
+  asyncRoute(async (_req, res) => {
+    res.json(await listMedia());
+  })
+);
+
+module.exports = router;
+
+// routes/archiveRoutes.js
+'use strict';
+
+const express = require('express');
+const asyncRoute = require('../middlewares/asyncRoute');
+const { listFiles } = require('../services/fileService');
+const { validateRequestedFiles, streamZip } = require('../services/archiveService');
+
+const router = express.Router();
+
+/** GET /api/files — [{ name, size, mime }] */
+router.get(
+  '/files',
+  asyncRoute(async (_req, res) => {
+    res.json(await listFiles());
+  })
+);
+
+/**
+ * GET /api/archive?files=a.txt&files=b.jpg
+ * Потоковая сборка ZIP прямо в HTTP-ответ (без записи на диск).
+ */
+router.get(
+  '/archive',
+  asyncRoute(async (req, res) => {
+    // Валидация ДО res.setHeader — иначе нельзя вернуть JSON 400/404
+    const files = await validateRequestedFiles(req.query.files);
+
+    const summary = await streamZip(res, files);
+
+    if (summary.aborted) return;
+    console.log(
+      `ZIP собран потоком: ${summary.count} файл(ов) + manifest.txt, ${summary.bytes} байт`
+    );
+  })
+);
+
+module.exports = router;
+
+// server.js
+// Express-сервер лабораторной работы.
+// Вся бизнес-логика вынесена в services/, маршруты — в routes/.
+'use strict';
+
+const express = require('express');
+const fs = require('fs');
+const config = require('./config');
+const requestLogger = require('./middlewares/requestLogger');
+const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
+const mediaRouter = require('./routes/mediaRoutes');
+const archiveRouter = require('./routes/archiveRoutes');
+const { ATTACK_SAMPLES } = require('./services/pathGuardService');
+
+const app = express();
+app.disable('x-powered-by');
+
+// Рабочие папки проекта
+for (const dir of [config.PUBLIC_DIR, config.MEDIA_DIR, config.FILES_DIR, config.TMP_DIR, config.DOCS_DIR]) {
+  fs.mkdirSync(dir, { recursive: true });
+}
+
+app.use(requestLogger);
+app.use(express.static(config.PUBLIC_DIR));
+
+// Маршруты
+app.use('/api', mediaRouter);
+app.use('/api', archiveRouter);
+
+/** GET /api/health — проверка живости сервера */
+app.get('/api/health', (_req, res) => {
+  res.json({
+    status: 'ok',
+    uptime: Math.round(process.uptime()),
+    rssMb: Number((process.memoryUsage().rss / 1024 / 1024).toFixed(2)),
+    node: process.version,
+    chunkSizeBytes: config.CHUNK_SIZE,
+       chunkSizeBytes: config.CHUNK_SIZE,
+  });
+});
+
+/** GET /api/traversal-samples — учебные примеры атак для проверки защиты пути */
+app.get('/api/traversal-samples', (_req, res) => {
+  res.json({ samples: ATTACK_SAMPLES });
+});
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+app.listen(config.PORT, config.HOST, () => {
+  console.log('\x1b[36m=== Node.js Streams Lab ===\x1b[0m');
+  console.log(`URL:       http://localhost:${config.PORT}`);
+  console.log(`Статика:   ${config.PUBLIC_DIR}`);
+  console.log(`Медиа:     ${config.MEDIA_DIR}`);
+  console.log(`Файлы ZIP: ${config.FILES_DIR}`);
+  console.log(`Чанк 206:  ${config.CHUNK_SIZE / 1024} КБ\n`);
+});
+
+
+              </script>
+                        </body>
+                        </html>
+                    
